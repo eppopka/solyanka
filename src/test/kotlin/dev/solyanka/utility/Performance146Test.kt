@@ -13,6 +13,12 @@ import kotlin.test.*
 import org.junit.jupiter.api.Test
 
 class Performance146Test {
+ @Test fun `ping only accepts matching fresh replies and expires`() {
+  val p=ServerPingEstimator();assertNull(p.value(100));assertEquals(1000L,p.request(1000));assertNull(p.request(1500))
+  p.response(999,1100);assertNull(p.value(1100));p.response(1000,1100);assertEquals(100L,p.value(1100))
+  assertEquals(2000L,p.request(2000));p.response(2000,2200);assertEquals(150L,p.value(2200))
+  assertNull(p.value(12201));p.reset();assertNull(p.value(2200))
+ }
  @Test fun `toggle ease has frame rate independent timing and instant mode`() {
   val direct=ToggleAnimation.step(0.0,true,.2,true)
   var small=0.0;repeat(20) {small=ToggleAnimation.step(small,true,.01,true)}
@@ -49,7 +55,7 @@ class Performance146Test {
  }
  @Test fun `packet hook and frame aligned outline use same render state`() {
   val root=Path.of("src/client/kotlin/dev/solyanka/client")
-  val mixin=Files.readString(root.resolve("mixin/PerformanceTimeMixin.kt"));assertTrue(mixin.contains("handleSetTime"));assertTrue(mixin.contains("packet.gameTime()"));assertTrue(mixin.contains("ClientboundSetTimePacket;gameTime()J"));assertTrue(mixin.contains("ordinal=0"))
+  val mixin=Files.readString(root.resolve("mixin/PerformancePacketMixin.kt"));assertTrue(mixin.contains("channelRead0"));assertTrue(mixin.contains("packet.gameTime()"));assertTrue(mixin.contains("priority=2000"))
   val hud=Files.readString(root.resolve("feature/PerformanceHud.kt"));assertTrue(hud.contains("hasSingleplayerServer()"));assertTrue(hud.contains("PerformanceLayout.metrics"))
   val outline=Files.readString(root.resolve("feature/BlockSelection.kt"));assertTrue(outline.contains("state.cameraRenderState.pos"));assertTrue(outline.contains("pos.x.toDouble()-camera.x"));assertTrue(outline.contains("submitShapeOutline"));assertTrue(outline.contains("pose.popPose()"))
  }

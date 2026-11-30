@@ -18,8 +18,19 @@ import kotlin.math.roundToInt
 
 object PerformanceHud {
  private val tps=ServerTpsEstimator(staleNanos=15_000_000_000L)
- fun reset()=tps.reset()
- fun observe(ticks:Long) {tps.observe(ticks,System.nanoTime(),cadenceFallback=!Minecraft.getInstance().hasSingleplayerServer())}
+ private val ping=dev.solyanka.utility.ServerPingEstimator()
+ private var nextPing=0L
+ fun reset() {tps.reset();ping.reset();nextPing=0L}
+ fun tick() {
+  val c=Minecraft.getInstance()
+  if(!S.isEnabled(ModuleIds.PERFORMANCE) || !S.currentGeneral().features.performance.showPing || c.hasSingleplayerServer())return
+  val connection=c.connection ?: return
+  val now=net.minecraft.util.Util.getMillis();if(now<nextPing)return
+  nextPing=now+1000
+  ping.request(now)?.let {connection.send(net.minecraft.network.protocol.ping.ServerboundPingRequestPacket(it))}
+ }
+ fun pong(sent:Long,received:Long) {ping.response(sent,received)}
+ fun observe(ticks:Long,received:Long) {tps.observe(ticks,received,cadenceFallback=!Minecraft.getInstance().hasSingleplayerServer())}
  fun status():String {
   val value=tps.value(System.nanoTime())
   val state=if(value==null) "Waiting for fresh server time updates (need 2 packets)" else
@@ -28,8 +39,8 @@ object PerformanceHud {
  }
  private fun metrics(sample:Boolean=false):List<dev.solyanka.utility.PerformanceMetric> {
   val c=Minecraft.getInstance();val s=S.currentGeneral().features.performance
-  val ping=if(sample) "42 ms" else if(c.hasSingleplayerServer()) "Local" else c.player?.let {c.connection?.getPlayerInfo(it.uuid)?.latency}?.takeIf {it>=0}?.let {"$it ms"} ?: "—"
-  return dev.solyanka.utility.PerformanceLayout.metrics(s,if(sample)120 else c.fps,ping,if(sample)20.0 else tps.value(System.nanoTime()))
+  val latency=if(sample) "42 ms" else if(c.hasSingleplayerServer()) "Local" else ping.value(net.minecraft.util.Util.getMillis())?.let {"$it ms"} ?: "—"
+  return dev.solyanka.utility.PerformanceLayout.metrics(s,if(sample)120 else c.fps,latency,if(sample)20.0 else tps.value(System.nanoTime()))
  }
  private fun text():String=dev.solyanka.utility.PerformanceLayout.lines(S.currentGeneral().features.performance,metrics()).joinToString(" | ")
  fun editorEntry(entry:HudEntry):HudEntry {

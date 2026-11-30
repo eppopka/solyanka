@@ -155,6 +155,7 @@ object SolyankaClient : ClientModInitializer {
                 dev.solyanka.client.feature.PerformanceHud.reset();FeatureRuntime.reset();dev.solyanka.client.feature.RngAnnounce.reset();dev.solyanka.client.feature.MiningHelpers.reset();Experiments.reset();DungeonPuzzles.reset();DungeonMap.reset();DungeonWaypoints.reset();WorldVisuals.reset();TitaniumScanner.reset()
                 previousWorld = world
             }
+            if(world!=null && client.player!=null) dev.solyanka.client.feature.PerformanceHud.tick()
             while (quickToggleKey.consumeClick()) {
                 if(client.gui.screen()==null && client.isWindowActive && client.player!=null) {
                     val x=client.mouseHandler.getScaledXPos(client.window).toInt();val y=client.mouseHandler.getScaledYPos(client.window).toInt()

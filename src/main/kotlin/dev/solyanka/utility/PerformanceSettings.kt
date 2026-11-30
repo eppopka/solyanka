@@ -6,6 +6,24 @@ data class PerformanceSettings(val hud:HudSpec=HudSpec(x=12,y=12),val showFps:Bo
  fun validate() {hud.validate();require(direction in listOf("horizontal","vertical"))}
 }
 
+class ServerPingEstimator {
+ private var pending:Long?=null
+ private var lastSample:Long?=null
+ private val samples=ArrayDeque<Long>()
+ fun reset() {pending=null;lastSample=null;samples.clear()}
+ fun request(now:Long):Long? {
+  if(pending?.let {now-it in 0..9999}==true) return null
+  pending=now;return now
+ }
+ fun response(sent:Long,now:Long) {
+  if(pending!=sent) return
+  pending=null;val elapsed=now-sent
+  if(elapsed !in 0..9999) return
+  samples.addLast(elapsed);while(samples.size>20)samples.removeFirst();lastSample=now
+ }
+ fun value(now:Long):Long? = if(lastSample?.let {now-it in 0..10000}==true && samples.isNotEmpty()) samples.sum()/samples.size else null
+}
+
 /** Estimate server tick rate from elapsed monotonic time and world-game-time updates. */
 class ServerTpsEstimator(private val maxSamples:Int=10,private val staleNanos:Long=5_000_000_000L) {
  private data class Sample(val ticks:Long,val nanos:Long)

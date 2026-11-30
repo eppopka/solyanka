@@ -30,6 +30,7 @@
     "DungeonEventMixin",
     "BestiaryPacketMixin",
     "PerformanceTimeMixin",
+    "PerformancePacketMixin",
     "EntityNameAccessor",
     "AmbienceClockMixin",
     "AmbienceWeatherMixin",
