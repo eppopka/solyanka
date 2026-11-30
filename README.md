@@ -30,6 +30,8 @@ This is **SOLYANKA**. We mixed together everything that could possibly be mixed,
 
 - 🧠 **24/7 vibecode mode:** pure vibecoding, waking up once every 5 hours just for the limit to reset!
 
+- 🤖 **Extra chef:** GPT-6.1 Terra helped cook the solyanka too 🔥
+
 - 💥 **Features:** Were written faster than we could even think about them.
 
 - 🐛 **Bugs:** Were turned into features.
