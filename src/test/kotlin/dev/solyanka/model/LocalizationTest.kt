@@ -44,7 +44,7 @@ class LocalizationTest {
   assertTrue("GuiText.component(\"Search... (Ctrl+F)\").string" in gui)
   assertTrue("GuiText.component(\"Ctrl+F: focus feature search\")" in gui)
   assertTrue("GuiKit.label(\"No matching features\")" in gui)
-  assertTrue("GuiText.component(if(panel==null) \"Right-click: settings | Ctrl+F: search\" else \"Drag the settings title bar to move it\")" in gui)
+  assertTrue("GuiText.component(\"Drag the settings title bar to move it\")" in gui)
   assertTrue("GuiText.component(\"Left: toggle  |  Right: settings  |  Middle: favorite\")" in gui)
  }
 

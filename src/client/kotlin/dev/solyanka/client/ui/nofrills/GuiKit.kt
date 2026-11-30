@@ -35,9 +35,11 @@ object GuiKit {
             renderer { g,b,_ ->
                 val now=GuiFrameClock.now;val seconds=(now-last).coerceAtLeast(0L)/1_000_000_000.0;last=now
                 hover=dev.solyanka.gfx.ToggleAnimation.step(hover,b.isHovered,seconds,dev.solyanka.client.SolyankaClient.currentGeneral().features.clickGui.toggleAnimations)
-                val fill=dev.solyanka.gfx.ToggleAnimation.mix(RAISED,0xff354b64.toInt(),hover)
-                val edge=dev.solyanka.gfx.ToggleAnimation.mix(if(white) LINE else BLUE,WHITE,hover*.45)
-                dev.solyanka.client.feature.ChromeDraw.panel(g,b.x,b.y,b.width,b.height,fill,edge,4)
+                val accent=dev.solyanka.client.SolyankaClient.currentGeneral().features.clickGui.enabledColor or 0xff000000.toInt()
+                val fill=dev.solyanka.gfx.ToggleAnimation.mix(RAISED,accent,hover*.18)
+                val edge=if(b.isFocused) WHITE else dev.solyanka.gfx.ToggleAnimation.mix(LINE,accent,hover*.7)
+                if(hover>.01) dev.solyanka.client.feature.RoundedGlow.draw(g,b.x,b.y,b.width,b.height,b.height/2,accent,hover*.35,5)
+                dev.solyanka.client.feature.ChromeDraw.panel(g,b.x,b.y,b.width,b.height,fill,edge,b.height/2)
             }
         }
     fun presetButton(text:String,width:Int,color:Int,action:(Int)->Unit):ButtonComponent = styleButton(DirectionalButton(text,action),width).apply {
@@ -147,7 +149,7 @@ object GuiKit {
         padding(Insets.of(7));gap(2)
         surface {g,c->
             val x=c.x();val y=c.y();val w=c.width();val h=c.height()
-            dev.solyanka.client.feature.ChromeDraw.panel(g,x,y,w,h,0x6b263448.toInt(),0x8a435870.toInt(),6)
+            dev.solyanka.client.feature.ChromeDraw.panel(g,x,y,w,h,(RAISED and 0x00ffffff) or 0x6b000000,(LINE and 0x00ffffff) or 0x8a000000.toInt(),6)
             g.fill(x,y+6,x+2,y+h-6,BLUE)
         }
         child(label(title).apply {color(Color.ofArgb(BLUE));horizontalSizing(Sizing.fixed((width-14).coerceAtLeast(1)))})
@@ -168,7 +170,7 @@ class FlatTextbox(size:Sizing):TextBoxComponent(size) {
     init { verticalSizing(Sizing.fixed(18));setMaxLength(256) }
     override fun extractWidgetRenderState(g:GuiGraphicsExtractor,mouseX:Int,mouseY:Int,delta:Float) {
         g.fill(x(),y(),x()+width()+4,y()+height(),GuiKit.DARK)
-        GuiKit.border(g,x(),y(),width()+4,height(),GuiKit.LINE)
+        GuiKit.border(g,x(),y(),width()+4,height(),if(isFocused) GuiKit.BLUE else GuiKit.LINE)
         g.scissorStack.push(ScreenRectangle(x(),y(),width(),height()))
         try { super.extractWidgetRenderState(g,mouseX,mouseY,delta) }
         finally { g.scissorStack.pop() }

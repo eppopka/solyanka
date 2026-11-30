@@ -158,8 +158,10 @@ class NoFrillsClickGui(private val previous:Screen?,private var query:String="")
         g.text(font,ClickGradient.text("solyanka",seconds),12,12,GuiKit.WHITE)
         g.text(font,"v${dev.solyanka.client.ModInfo.version} / ${net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("minecraft").map {it.metadata.version.friendlyString}.orElse("unknown")}",
             12+font.width("solyanka")+6,12,GuiKit.MUTED)
-        g.text(font,GuiText.component(if(panel==null) "Right-click: settings | Ctrl+F: search" else "Drag the settings title bar to move it"),8,height-43,GuiKit.MUTED)
-        g.text(font,GuiText.component("Left: toggle  |  Right: settings  |  Middle: favorite"),3,height-32,GuiKit.WHITE)
+        val fullHint=GuiText.component("Left: toggle  |  Right: settings  |  Middle: favorite")
+        val hint=if(panel!=null) GuiText.component("Drag the settings title bar to move it")
+            else if(font.width(fullHint)<=width-16) fullHint else GuiText.component("L: toggle | R: settings | M: favorite")
+        g.text(font,font.plainSubstrByWidth(hint.string,(width-16).coerceAtLeast(0)),8,height-32,GuiKit.MUTED)
         toggleError?.let { g.text(font,it,3,height-54,0xffff5555.toInt()) }
         val current=panel
         if(current!=null)try {current.render(g,mx,my,delta)} catch(e:Exception) {
@@ -242,7 +244,9 @@ private class FeatureCard(private val info:FeatureCardInfo,width:Int,private val
             val palette=SolyankaClient.currentGeneral().features.clickGui
             val mix=dev.solyanka.gfx.ToggleAnimation::mix
             val flash=(1.0-(GuiFrameClock.now-pressedAt)/180_000_000.0).coerceIn(0.0,1.0)
-            val background=mix(mix(GuiKit.PANEL,0xf0243948.toInt(),progress),0xff354b64.toInt(),(hoverProgress*.45+flash*.3).coerceAtMost(1.0))
+            val activeBackground=mix(GuiKit.PANEL,GuiKit.RAISED,.55)
+            val hoverBackground=mix(GuiKit.RAISED,palette.enabledColor or 0xff000000.toInt(),.16)
+            val background=mix(mix(GuiKit.PANEL,activeBackground,progress),hoverBackground,(hoverProgress*.45+flash*.3).coerceAtMost(1.0))
             val border=mix(palette.disabledBorderColor,palette.enabledColor or 0xff000000.toInt(),progress)
             if(hoverProgress>.01) dev.solyanka.client.feature.RoundedGlow.draw(g,c.x(),c.y(),c.width(),c.height(),4,palette.enabledColor,hoverProgress*.28,4)
             dev.solyanka.client.feature.ChromeDraw.panel(g,c.x(),c.y(),c.width(),c.height(),background,border,4)

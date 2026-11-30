@@ -33,7 +33,7 @@ class HudEditorScreen:BaseOwoScreen<FlowLayout>(Component.literal("solyanka HUD 
     private fun entries(scoreboard:((HudEntry)->HudEntry)?=null)=HudLayout.visibleEntries(SolyankaClient.currentGeneral().features,SolyankaClient.states().filter { (id,enabled)->enabled && SolyankaClient.isEnabled(id) }.keys,width,height).map {
         val hotbar=dev.solyanka.client.feature.VanillaHotbar.editorEntry(it,width,height)
         val score=if(hotbar.key=="extra.scoreboard" && scoreboard!=null) scoreboard(hotbar) else dev.solyanka.client.feature.ScoreboardHud.editorEntry(hotbar,width)
-        dev.solyanka.client.feature.ItemTracker.editorEntry(dev.solyanka.client.feature.PerformanceHud.editorEntry(score))
+        dev.solyanka.client.feature.DungeonMap.editorEntry(dev.solyanka.client.feature.ItemTracker.editorEntry(dev.solyanka.client.feature.PerformanceHud.editorEntry(score)))
     }
     private var controlKeys:List<String> = emptyList()
     private fun syncSelection(list:List<HudEntry>) {if(list.none {it.key==selected}) selected=list.firstOrNull()?.key ?: ""}
@@ -80,7 +80,7 @@ class HudEditorScreen:BaseOwoScreen<FlowLayout>(Component.literal("solyanka HUD 
             val b=bounds(entry);val active=entry.hud.enabled
             if(entry.key!="extra.scoreboard") g.fill(b.x,b.y,b.x+b.width,b.y+b.height,if(entry.key==selected) 0x88213946.toInt() else 0x6616202e)
             GuiKit.border(g,b.x,b.y,b.width,b.height,if(entry.key==selected || entry.key==hovered) GuiKit.BLUE else GuiKit.LINE)
-            val drawn=if(entry.key=="extra.scoreboard") {scoreboardPreview.draw(g,b.x,b.y);true} else HudPreviewRegistry.draw(g,entry.key,b.x,b.y)
+            val drawn=if(entry.key=="extra.scoreboard") {scoreboardPreview.draw(g,b.x,b.y);true} else if(entry.key=="map") {dev.solyanka.client.feature.DungeonMap.preview(g,b.x,b.y);true} else HudPreviewRegistry.draw(g,entry.key,b.x,b.y)
             if(drawn) {
                 GuiKit.border(g,b.x,b.y,b.width,b.height,if(entry.key==selected || entry.key==hovered) GuiKit.BLUE else GuiKit.LINE)
                 return@forEach

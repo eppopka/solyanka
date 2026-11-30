@@ -46,6 +46,21 @@ data class MapSettings(val x:Int=12,val y:Int=230,val disableInBoss:Boolean=true
  fun validate() {require(x in 0..10000 && y in 0..10000)}
 }
 data class DungeonScore(val value:Int,val totalSecrets:Int?,val neededSecrets:Int?,val totalRooms:Int?,val completeInputs:Boolean)
+// Formatting follows Odin's Map Info full HUD; unknown estimates remain explicit.
+object MapInfoText {
+ fun sections(secrets:Int?,score:DungeonScore?,deaths:Int?,crypts:Int?,floor:Int?,mimic:Boolean,prince:Boolean,bat:Boolean,remaining:Boolean):List<String> {
+  val found=secrets?.toString() ?: "?";val total=score?.totalSecrets?.toString() ?: "?"
+  val need=score?.neededSecrets?.let { if(remaining && secrets!=null) (it-secrets).coerceAtLeast(0) else it }?.toString() ?: "?"
+  val scoreText=score?.value?.takeIf { score.completeInputs }?.let { "${if(it<270) "§c" else if(it<300) "§e" else "§a"}$it" } ?: "§e?"
+  val deathColor=when { deaths==null->"§e";deaths==0->"§a";deaths<=if((floor ?: 0)<6) 2 else 3->"§e";deaths==if((floor ?: 0)<6) 3 else 4->"§c";else->"§4" }
+  val cryptColor=when {crypts==null->"§e";crypts<3->"§c";crypts<5->"§e";else->"§a"}
+  fun flag(value:Boolean,name:String)=(if(value) "§a" else "§c")+name
+  return listOf("§7Secrets: §b$found§7-§e$need§7-§c$total", "§7Score~: $scoreText",
+   "§7Deaths: $deathColor${deaths ?: "?"}",
+   (if(floor!=null && floor in 6..7) flag(mimic,"M")+" §8| " else "")+flag(prince,"P")+" §8| "+flag(bat,"B"),
+   "§7Crypts: $cryptColor${crypts?.coerceAtMost(5) ?: "?"}")
+ }
+}
 class MapStats {
  var secrets:Int?=null;private set
  var percent:Double?=null;private set

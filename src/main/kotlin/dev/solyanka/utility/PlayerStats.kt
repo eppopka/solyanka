@@ -55,6 +55,12 @@ class PlayerStats {
         val overflowRegex=Regex("""([\d,]+)[\uE017ʬ]""")
         val defenseRegex=Regex("""([\d,]+)[\uE008❈](?: Defense)?""")
         val vitalityRegex=Regex("""([\d.,]+)/([\d.,]+)[\uE028♨]""")
+        fun hiddenRanges(text:String,s:PlayerDisplaySettings):List<IntRange> = buildList {
+            listOf(s.hideHealth to healthRegex,s.hideMana to manaRegex,s.hideOverflow to overflowRegex,
+                s.hideDefense to defenseRegex,s.hideVitality to vitalityRegex).forEach { (hide,regex) ->
+                if(hide) addAll(regex.findAll(text).map { it.range })
+            }
+        }
         fun strip(text:String,s:PlayerDisplaySettings):String {
             var result=ChatLogic.plain(text)
             if(s.hideHealth) result=healthRegex.replace(result,"")

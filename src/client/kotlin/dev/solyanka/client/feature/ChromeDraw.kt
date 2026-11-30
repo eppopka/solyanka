@@ -1,49 +1,55 @@
-/* SPDX-License-Identifier: GPL-3.0-only; Stray rounded-panel visual adaptation. */
+/* SPDX-License-Identifier: GPL-3.0-only */
 package dev.solyanka.client.feature
-import dev.solyanka.gfx.PanelGeometry
-import dev.solyanka.gfx.PanelBand
+
+import com.mojang.blaze3d.platform.NativeImage
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.renderer.texture.DynamicTexture
+import net.minecraft.resources.Identifier
+import kotlin.math.*
+
+/** Smooth alpha masks drawn through Minecraft's deferred GUI pipeline. */
 object ChromeDraw {
- private data class Key(val width:Int,val height:Int,val radius:Int)
- // Size-only cache: moving panels and changing colors never grow it. GUI/render thread only.
- private val geometry=object:LinkedHashMap<Key,List<PanelBand>>(128,.75f,true) {
-  override fun removeEldestEntry(eldest:MutableMap.MutableEntry<Key,List<PanelBand>>?)=size>128
+ private const val SCALE=4
+ private val masks=mutableMapOf<Pair<Int,Boolean>,Identifier>()
+ private fun mask(radius:Int,border:Boolean):Identifier = masks.getOrPut(radius to border) {
+  val side=(radius*2+1)*SCALE
+  val img=NativeImage(side,side,false)
+  val half=side/2.0;val r=radius*SCALE.toDouble()
+  for(y in 0 until side) for(x in 0 until side) {
+   val dx=abs(x+.5-half)-(half-r);val dy=abs(y+.5-half)-(half-r)
+   val distance=hypot(dx.coerceAtLeast(0.0),dy.coerceAtLeast(0.0))+min(max(dx,dy),0.0)-r
+   val alpha=dev.solyanka.gfx.ChromeCoverage.alpha(distance,SCALE,border)
+   img.setPixel(x,y,(alpha shl 24) or 0xffffff)
+  }
+  val id=Identifier.fromNamespaceAndPath("solyanka","generated/chrome_${radius}_${if(border) "border" else "fill"}")
+  val texture=try {DynamicTexture({"solyanka smooth chrome"},img)} catch(e:Exception) {img.close();throw e}
+  try {Minecraft.getInstance().textureManager.register(id,texture)} catch(e:Exception) {texture.close();throw e}
+  id
  }
- /** Rounded border only; never submits a transparent interior over the HUD. */
- fun outline(g:GuiGraphicsExtractor,x:Int,y:Int,w:Int,h:Int,color:Int,radius:Int=5) {
-  if(w<=0 || h<=0) return
-  val key=Key(w,h,radius.coerceIn(0,minOf(w,h)/2))
-  val bands=geometry.getOrPut(key) {PanelGeometry.bands(w,h,key.radius)}
-  for(band in bands) {
-   val left=x+band.inset;val right=x+w-band.inset
-   if(right<=left) continue
-   val top=y+band.top;val bottom=y+band.bottom
-   if(band.borderOnly) g.fill(left,top,right,bottom,color)
-   else {g.fill(left,top,left+1,bottom,color);g.fill(right-1,top,right,bottom,color)}
+ private fun shape(g:GuiGraphicsExtractor,x:Int,y:Int,w:Int,h:Int,color:Int,radius:Int,border:Boolean) {
+  if(w<=0 || h<=0 || color ushr 24==0) return
+  // shortcut: radii above 64 use 64, upgrade if larger curved panels are needed.
+  val r=radius.coerceIn(0,minOf(w,h)/2).coerceAtMost(64)
+  if(r==0) {if(border && w>1 && h>1) {g.fill(x,y,x+w,y+1,color);g.fill(x,y+h-1,x+w,y+h,color);if(h>2) {g.fill(x,y+1,x+1,y+h-1,color);g.fill(x+w-1,y+1,x+w,y+h-1,color)}} else g.fill(x,y,x+w,y+h,color);return}
+  val id=mask(r,border);val side=(2*r+1)*SCALE
+  val widths=intArrayOf(r,w-2*r,r);val heights=intArrayOf(r,h-2*r,r)
+  val us=intArrayOf(0,r*SCALE,(r+1)*SCALE);val vs=us
+  val source=intArrayOf(r*SCALE,SCALE,r*SCALE)
+  var py=y
+  for(row in 0..2) {var px=x
+   for(col in 0..2) {val dw=widths[col];val dh=heights[row]
+    if(dw>0 && dh>0) g.blit(RenderPipelines.GUI_TEXTURED,id,px,py,us[col].toFloat(),vs[row].toFloat(),dw,dh,source[col],source[row],side,side,color)
+    px+=dw
+   };py+=heights[row]
   }
  }
+ fun outline(g:GuiGraphicsExtractor,x:Int,y:Int,w:Int,h:Int,color:Int,radius:Int=5)=shape(g,x,y,w,h,color,radius,true)
  fun panel(g:GuiGraphicsExtractor,x:Int,y:Int,w:Int,h:Int,fill:Int,border:Int,radius:Int=5) {
-  if(w<=0 || h<=0) return
-  val key=Key(w,h,radius.coerceIn(0,minOf(w,h)/2))
-  val bands=geometry.getOrPut(key) {PanelGeometry.bands(w,h,key.radius)}
-  for(band in bands) {
-   val left=x+band.inset;val right=x+w-band.inset
-   if(right<=left) continue
-   val top=y+band.top;val bottom=y+band.bottom
-   if(band.borderOnly) g.fill(left,top,right,bottom,border)
-   else {g.fill(left,top,right,bottom,fill);g.fill(left,top,left+1,bottom,border);g.fill(right-1,top,right,bottom,border)}
-  }
+  shape(g,x,y,w,h,fill,radius,false);shape(g,x,y,w,h,border,radius,true)
  }
- /** Static rounded gradient fill; the category text itself stays unanimated. */
  fun gradientPanel(g:GuiGraphicsExtractor,x:Int,y:Int,w:Int,h:Int,top:Int,bottom:Int,border:Int,radius:Int=5) {
-  if(w<=0 || h<=0) return
-  val r=radius.coerceIn(0,minOf(w,h)/2)
-  for(row in 0 until h step 2) {
-   val end=minOf(row+2,h)
-   val inset=maxOf(dev.solyanka.utility.VisualChrome.inset(row,h,r),dev.solyanka.utility.VisualChrome.inset(end-1,h,r))
-   if(x+inset<x+w-inset) g.fill(x+inset,y+row,x+w-inset,y+end,dev.solyanka.gfx.ToggleAnimation.mix(top,bottom,row.toDouble()/(h-1).coerceAtLeast(1)))
-  }
-  outline(g,x,y,w,h,border,r)
-  if(w>r*2 && h>2) g.fill(x+r,y+1,x+w-r,y+2,0x1affffff)
+  panel(g,x,y,w,h,dev.solyanka.gfx.ToggleAnimation.mix(top,bottom,.5),border,radius)
  }
 }

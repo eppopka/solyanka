@@ -6,6 +6,7 @@ import dev.solyanka.core.ModuleIds
 import dev.solyanka.client.SolyankaClient
 import dev.solyanka.utility.*
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.decoration.ArmorStand
@@ -24,6 +25,20 @@ object DungeonMap {
  private var roomSecrets:Pair<Int,Int>?=null;private var roomId="";private var waitingRoomSample=true
  private var portal:AABB?=null
  var score:DungeonScore?=null;private set
+ private val sample=MapInfoText.sections(25,DungeonScore(295,30,27,30,true),0,5,7,true,false,true,true)
+ private const val sampleRoom="Sample room | 05:00"
+ private fun infoWidth(text:List<String>,room:String):Int {val font=Minecraft.getInstance().font;return maxOf(150,font.width(text[0])+font.width(text[1])+4,font.width(text[2])+font.width(text[3])+font.width(text[4])+8,font.width(room))}
+ fun editorEntry(entry:dev.solyanka.model.HudEntry)=if(entry.key=="map") entry.copy(baseWidth=infoWidth(sample,sampleRoom),baseHeight=30,paddingX=0) else entry
+ fun preview(g:GuiGraphicsExtractor,x:Int,y:Int) {drawInfo(g,x,y,sample,sampleRoom)}
+ private fun drawInfo(g:GuiGraphicsExtractor,x:Int,y:Int,text:List<String>,room:String) {
+  val font=Minecraft.getInstance().font;val width=infoWidth(text,room)
+  HudGlow.draw(g,ModuleIds.MAP_INFO,x,y,width,30,0)
+  g.text(font,text[0],x,y,-1,true);g.text(font,text[1],x+width-font.width(text[1]),y,-1,true)
+  g.text(font,text[2],x,y+10,-1,true);g.text(font,text[4],x+width-font.width(text[4]),y+10,-1,true)
+  val gapStart=x+font.width(text[2]);val gapEnd=x+width-font.width(text[4])
+  g.text(font,text[3],gapStart+(gapEnd-gapStart-font.width(text[3]))/2,y+10,-1,true)
+  g.text(font,room,x,y+20,-1,true)
+ }
  fun reset() {keys.reset();stats.reset();doors=emptyList();announced.clear();shown300=false;score=null;roomSecrets=null;roomId="";waitingRoomSample=true;portal=null;wasDungeon=false;floor=null;master=false}
  fun tick() {
   val c=Minecraft.getInstance();val ctx=FeatureRuntime.context
@@ -97,12 +112,11 @@ object DungeonMap {
    val c=Minecraft.getInstance();val ctx=FeatureRuntime.context;val cfg=SolyankaClient.currentGeneral().features.map
    if(SolyankaClient.isEnabled(ModuleIds.MAP_INFO) && ctx.dungeon && !(cfg.disableInBoss && ctx.boss) && !c.gui.hud.isHidden && c.player!=null && c.gui.screen() !is dev.solyanka.client.ui.HudEditorScreen) {
     val s=score
-    val text=listOf("Secrets: ${stats.secrets ?: "?"}/${s?.totalSecrets ?: "?"} | ${if(cfg.remaining) "Need: ${s?.neededSecrets?.let {(it-(stats.secrets ?: 0)).coerceAtLeast(0)} ?: "?"} | " else ""}Score${if(s?.completeInputs==true) "~" else "?"}: ${s?.value ?: "?"}",
-     "Deaths: ${stats.deaths ?: "?"} | Crypts: ${stats.crypts ?: "?"} | M:${DungeonPuzzles.mimicKilled} P:${DungeonPuzzles.princeKilled} B:${DungeonPuzzles.batsKilled}",
-     "${DungeonPuzzles.currentRoom()?.name ?: "Unknown room"}${if(cfg.roomSecrets && roomSecrets!=null) " | Room secrets: ${roomSecrets!!.first}/${roomSecrets!!.second}" else ""} | ${stats.elapsed}")
-    val x=cfg.x.coerceAtMost((c.window.guiScaledWidth-text.maxOf {c.font.width(it)}).coerceAtLeast(0));val y=cfg.y.coerceAtMost((c.window.guiScaledHeight-30).coerceAtLeast(0))
-    HudGlow.draw(g,ModuleIds.MAP_INFO,x,y,text.maxOf {c.font.width(it)},30,0)
-    text.forEachIndexed {i,t->g.text(c.font,Component.literal(t),x,y+i*10,-1,true)}
+    val text=MapInfoText.sections(stats.secrets,s,stats.deaths,stats.crypts,ctx.floor,DungeonPuzzles.mimicKilled,DungeonPuzzles.princeKilled,DungeonPuzzles.batsKilled>0,cfg.remaining)
+    val room="${DungeonPuzzles.currentRoom()?.name ?: "Unknown room"}${if(cfg.roomSecrets && roomSecrets!=null) " | Room secrets: ${roomSecrets!!.first}/${roomSecrets!!.second}" else ""} | ${stats.elapsed}"
+    val width=infoWidth(text,room)
+    val x=cfg.x.coerceAtMost((c.window.guiScaledWidth-width).coerceAtLeast(0));val y=cfg.y.coerceAtMost((c.window.guiScaledHeight-30).coerceAtLeast(0))
+    drawInfo(g,x,y,text,room)
    }
   }
  }

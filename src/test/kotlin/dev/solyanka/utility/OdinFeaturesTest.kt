@@ -139,6 +139,8 @@ class OdinFeaturesTest {
     @Test fun `action bar removes only selected recognized fields`() {
         val text="3,000/4,000❤   2,000/20,000✎ Mana   100❈ Defense   2/5 Secrets"
         assertEquals("2/5 Secrets",PlayerStats.strip(text,PlayerDisplaySettings()).trim())
+        val ranges=PlayerStats.hiddenRanges(text,PlayerDisplaySettings())
+        assertEquals(PlayerStats.strip(text,PlayerDisplaySettings()),text.filterIndexed { index,_->ranges.none { index in it } }.trim())
         assertTrue(PlayerStats.strip(text,PlayerDisplaySettings(hideMana=false)).contains("2,000/20,000✎ Mana"))
     }
     @Test fun `unrecognized action bar remains intact and stats tolerate bad numbers`() {

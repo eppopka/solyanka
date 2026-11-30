@@ -14,6 +14,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.Style
+import net.minecraft.util.StringDecomposer
 import net.minecraft.resources.Identifier
 import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.inventory.ContainerInput
@@ -144,9 +146,20 @@ object FeatureRuntime {
                 if(context.skyblock && SolyankaClient.isEnabled(ModuleIds.SKILL_HUD)) ExtraHuds.skills.overlay(message.string)
                 if(context.skyblock && SolyankaClient.isEnabled(ModuleIds.PLAYER_DISPLAY)) {
                     stats.overlay(message.string)
-                    val before=ChatLogic.plain(message.string)
-                    val after=PlayerStats.strip(before,SolyankaClient.currentGeneral().features.player)
-                    if(after!=before) Component.literal(after) else message
+                    val chars=mutableListOf<Pair<String,Style>>()
+                    StringDecomposer.iterateFormatted(message,Style.EMPTY) { _,style,codePoint ->
+                        chars.add(String(Character.toChars(codePoint)) to style);true
+                    }
+                    val plain=chars.joinToString("") { it.first }
+                    val hidden=PlayerStats.hiddenRanges(plain,SolyankaClient.currentGeneral().features.player)
+                    if(hidden.isEmpty()) message else {
+                        val result=Component.empty();var offset=0
+                        chars.forEach { (text,style) ->
+                            if(hidden.none { offset in it }) result.append(Component.literal(text).setStyle(style))
+                            offset+=text.length
+                        }
+                        result
+                    }
                 } else message
             } else {
                 context=readContext(Minecraft.getInstance())

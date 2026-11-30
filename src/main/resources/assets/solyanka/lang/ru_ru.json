@@ -114,6 +114,7 @@
   "solyanka.ui.right_click_settings_ctrl_f_search": "Правый щелчок: настройки | Ctrl+F: поиск",
   "solyanka.ui.drag_the_settings_title_bar_to_move_it": "Перетащите заголовок настроек, чтобы переместить панель",
   "solyanka.ui.left_toggle_right_settings_middle_favorite": "ЛКМ: вкл./выкл.  |  ПКМ: настройки  |  СКМ: избранное",
+  "solyanka.ui.l_toggle_r_settings_m_favorite": "Л: вкл. | П: настройки | С: избранное",
   "solyanka.ui.alphabetical_a_z": "По алфавиту (А–Я)",
   "solyanka.ui.name_length_longest_first": "По длине названия",
   "solyanka.ui.item_aura": "Аура предметов",

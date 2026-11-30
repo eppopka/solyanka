@@ -13,11 +13,11 @@ import net.minecraft.client.Minecraft
 
 object WaypointUi {
  fun open(host:NoFrillsClickGui,model:InstantSettings) {
-  var newName="";var transferName="";var actionError:String?=null
+  var newName="";var transferName="";var island="";var format="Odin";var actionError:String?=null;var notice:String?=null
   val rename=mutableMapOf<String,String>()
   lateinit var panel:SettingsPanel
   fun refresh()=panel.rebuild(host.width,host.height)
-  fun act(action:()->Unit) {try {action();actionError=null} catch(e:Exception) {actionError=e.message ?: "Waypoint operation failed"};panel.refreshStatus()}
+  fun act(action:()->Unit) {notice=null;try {action();actionError=null} catch(e:Exception) {actionError=e.message ?: "Waypoint operation failed"};panel.refreshStatus()}
   fun update(block:(WaypointSettings)->WaypointSettings):Boolean {
    val old=model.general
    val ok=model.updateGeneral {it.copy(features=it.features.copy(waypoints=block(it.features.waypoints)))}
@@ -35,7 +35,7 @@ object WaypointUi {
    panel.refreshStatus()
   }
   fun active()=model.general.features.waypoints.selectedPacks.split(',').map(String::trim)
-  panel=SettingsPanel("Waypoint Pack Config",{host.closePanel()},{actionError ?: model.error ?: DungeonWaypoints.error},centeredTitle=true) {p,w->buildList {
+  panel=SettingsPanel("Waypoint Pack Config",{host.closePanel()},{actionError ?: model.error ?: DungeonWaypoints.error},info={notice},centeredTitle=true) {p,w->buildList {
    add(GuiKit.description(w,"Packs — choose which packs are visible and which one to edit."))
    val names=runCatching {DungeonWaypoints.names()}.getOrDefault(emptyList())
    names.forEach {name->
@@ -45,6 +45,8 @@ object WaypointUi {
     add(GuiKit.row(w).apply {
      child(GuiKit.button(if(enabled) "Visible" else "Hidden",65) {act {val next=if(enabled) active()-name else active()+name;require(next.isNotEmpty()) {"Keep at least one visible pack"};check(update {it.copy(selectedPacks=next.joinToString(","))}) {actionError ?: "Could not save"}};refresh()})
      child(GuiKit.button(if(editing) "Editing" else "Edit",62) {act {check(update {it.copy(editPack=name)}) {actionError ?: "Could not save"}};refresh()})
+    })
+    add(GuiKit.row(w).apply {
      child(GuiKit.button("Rename",65) {act {
       val target=rename[name]?.trim().orEmpty();val old=model.general
       DungeonWaypoints.rename(name,target)
@@ -62,6 +64,14 @@ object WaypointUi {
    }
    add(GuiKit.textRow(w,"New pack name",newName) {newName=it})
    add(GuiKit.button("Create pack",100) {act {DungeonWaypoints.create(newName)};refresh()})
+   add(GuiKit.description(w,"Clipboard: Odin packs, Skyblocker V1, and SkyHanni/Coleweight routes. World routes import into your current area; select the new pack to show it."))
+   add(GuiKit.textRow(w,"Import / export pack name",transferName) {transferName=it})
+   add(GuiKit.button("Import clipboard",125) {act {DungeonWaypoints.import(transferName,Minecraft.getInstance().keyboardHandler.clipboard);notice="Imported $transferName. Enable it in the pack list."};refresh()})
+   val formats=listOf("Odin","Skyblocker","SkyHanni")
+   add(GuiKit.choiceRow(w,"Export format",formats,formats.indexOf(format)) {i->format=formats[i];refresh()})
+   if(format=="Skyblocker") add(GuiKit.textRow(w,"Island ID (e.g. crystal_hollows)",island) {island=it})
+   if(format!="Odin") add(GuiKit.description(w,"Exports only the current area's world waypoints. Room-relative dungeon points, effects and other areas are not exported; SkyHanni numbers points in order."))
+   add(GuiKit.button("Export to clipboard",145) {act {Minecraft.getInstance().keyboardHandler.clipboard=DungeonWaypoints.export(transferName,format,island);notice="Copied $format route to clipboard"}})
    add(GuiKit.description(w,"Viewer settings"))
    val s=model.general.features.waypoints;val r=model.general.features.route
    add(GuiKit.sliderRow(w,"Text Size",s.titleScale,NumberRange(.1,4.0,.05)) {v->update {it.copy(titleScale=v)}})
@@ -112,8 +122,6 @@ object WaypointUi {
     add(GuiKit.sliderRow(w,"Effect Intensity",s.styleIntensity,NumberRange(0.0,1.0,.05)) {v->update {it.copy(styleIntensity=v)}})
    }
    add(GuiKit.description(w,"Effects animate interpolated vertex colors, not the held-item pixel shader. Existing pack waypoints keep their original style."))
-   add(GuiKit.textRow(w,"Import / export pack name",transferName) {transferName=it})
-   add(GuiKit.row(w).apply {child(GuiKit.button("Import clipboard",125) {act {DungeonWaypoints.import(transferName,Minecraft.getInstance().keyboardHandler.clipboard)};refresh()});child(GuiKit.button("Export",65) {act {Minecraft.getInstance().keyboardHandler.clipboard=DungeonWaypoints.export(transferName)}})})
    add(GuiKit.row(w).apply {child(GuiKit.button("Reload packs",100) {act {DungeonWaypoints.reload()};refresh()});child(GuiKit.button("Reset collected",115) {act {DungeonWaypoints.resetClicked()}})})
    add(GuiKit.description(w,"Current area: ${FeatureRuntime.context.area.ifBlank {"not recognized"}}"))
    runCatching {DungeonWaypoints.roomRows()}.getOrDefault(emptyList()).forEachIndexed {i,way->add(GuiKit.row(w).apply {child(GuiKit.label("${i+1}: ${way.blockPos} ${way.title}").apply {horizontalSizing(io.wispforest.owo.ui.core.Sizing.fixed(w-100))});child(GuiKit.button("Delete",60) {act {DungeonWaypoints.remove(i)};refresh()})})}

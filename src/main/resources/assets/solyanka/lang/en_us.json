@@ -114,6 +114,7 @@
   "solyanka.ui.right_click_settings_ctrl_f_search": "Right-click: settings | Ctrl+F: search",
   "solyanka.ui.drag_the_settings_title_bar_to_move_it": "Drag the settings title bar to move it",
   "solyanka.ui.left_toggle_right_settings_middle_favorite": "Left: toggle  |  Right: settings  |  Middle: favorite",
+  "solyanka.ui.l_toggle_r_settings_m_favorite": "L: toggle | R: settings | M: favorite",
   "solyanka.ui.alphabetical_a_z": "Alphabetical (A–Z)",
   "solyanka.ui.name_length_longest_first": "Name length (longest first)",
   "solyanka.ui.item_aura": "Item Aura",

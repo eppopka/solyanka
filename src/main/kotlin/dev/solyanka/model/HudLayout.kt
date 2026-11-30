@@ -88,7 +88,7 @@ object HudLayout {
         add(HudEntry("extra.tracker","Tracker",f.tracker.hud.copy(enabled=true),listOf("Tracker · 00:12:30","Flint x13,943 (194,293 coins)","Total: 194,293 coins","Profit/h*: 932,606 coins"),baseWidth=280,baseHeight=56))
         add(HudEntry("extra.performance","Performance",f.performance.hud,listOf("FPS: 120 | Ping: 42 ms | TPS: 20.0")))
         add(HudEntry("extra.scoreboard","Scoreboard",f.scoreboardHud.hud,listOf("Scoreboard sample"),baseWidth=f.scoreboardHud.maxWidth,baseHeight=ScoreboardLayout.height(5,f.scoreboardHud.header)))
-        add(HudEntry("map","Map Info",HudSpec(x=f.map.x,y=f.map.y),listOf("Secrets: 25/30 | Score~: 295","Deaths: 0 | Crypts: 5","Sample room | 05:00"),false))
+        add(HudEntry("map","Map Info",HudSpec(x=f.map.x,y=f.map.y),listOf("Sample room | 05:00"),false,baseWidth=150,baseHeight=30,paddingX=0))
     }
     fun owner(key:String):String=descriptor(key)?.owner ?: throw NoSuchElementException(key)
     fun visibleEntries(f:FeatureSettings,enabled:Set<String>,width:Int=960,height:Int=540)=entries(f,width,height).filter {
