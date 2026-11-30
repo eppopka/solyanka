@@ -11,7 +11,7 @@ data class NumberRange(val min:Double,val max:Double,val step:Double) {
         val n=(min+round((value.coerceIn(min,max)-min)/step)*step).coerceIn(min,max)
         return BigDecimal.valueOf(n).setScale(6,java.math.RoundingMode.HALF_UP).toDouble()
     }
-    fun label(value:Double)=BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
+    fun label(value:Double)=BigDecimal.valueOf(snap(value)).stripTrailingZeros().toPlainString()
 }
 object SettingsNumbers {
     fun range(section:String,field:String,width:Int,height:Int,current:Double):NumberRange = when {

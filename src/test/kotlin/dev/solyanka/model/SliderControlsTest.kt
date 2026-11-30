@@ -22,6 +22,8 @@ class SliderControlsTest {
         val r=NumberRange(.3,3.0,.01)
         assertEquals(.34,r.snap(.344));assertEquals(.35,r.snap(.346))
         assertEquals("0.35",r.label(r.snap(.346)))
+        assertEquals("2.6",NumberRange(0.0,4.0,.1).label(2.6000000000000005))
+        assertEquals("0.347",NumberRange(0.0,1.0,.001).label(.34700000000000003))
         assertEquals(.3,r.snap(-1.0));assertEquals(3.0,r.snap(9.0))
         assertFails {r.snap(Double.NaN)}
     }
