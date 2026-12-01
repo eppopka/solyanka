@@ -7,6 +7,11 @@ import kotlin.test.*
 import java.nio.file.Path
 import kotlin.io.path.readText
 class FinalCosmeticsTest {
+ @Test fun `orb glow retains a softer non-linear midpoint`() {
+  val mesh=ItemAuraMesh(ItemAuraSettings(shape=1,count=4,trail=0)).build(1.0)
+  assertTrue(mesh[13]>mesh[6]*.65f)
+  assertTrue(mesh[13]<mesh[6])
+ }
  @Test fun `new settings default and old profile migration validate`() {
   val s=FeatureCodec.decode(null);s.validate();assertEquals(ItemAuraSettings(),s.itemAura);assertEquals(Cs2KnifeSettings(),s.cs2Knife)
   val old=com.google.gson.JsonParser.parseString("""{"heldItem":{"speed":0.5}}""").asJsonObject

@@ -13,7 +13,7 @@ import net.minecraft.client.Minecraft
 
 object WaypointUi {
  fun open(host:NoFrillsClickGui,model:InstantSettings) {
-  var newName="";var transferName="";var island="";var format="Odin";var actionError:String?=null;var notice:String?=null
+  var newName="";var transferName="";var island="";var format="Odin";var actionError:String?=null;var notice:String?=null;var advanced=false
   val rename=mutableMapOf<String,String>()
   lateinit var panel:SettingsPanel
   fun refresh()=panel.rebuild(host.width,host.height)
@@ -72,8 +72,11 @@ object WaypointUi {
    if(format=="Skyblocker") add(GuiKit.textRow(w,"Island ID (e.g. crystal_hollows)",island) {island=it})
    if(format!="Odin") add(GuiKit.description(w,"Exports only the current area's world waypoints. Room-relative dungeon points, effects and other areas are not exported; SkyHanni numbers points in order."))
    add(GuiKit.button("Export to clipboard",145) {act {Minecraft.getInstance().keyboardHandler.clipboard=DungeonWaypoints.export(transferName,format,island);notice="Copied $format route to clipboard"}})
-   add(GuiKit.description(w,"Viewer settings"))
    val s=model.general.features.waypoints;val r=model.general.features.route
+   add(GuiKit.toggleRow(w,"Editor Mode",s.allowEdits,"Right click to add or remove a waypoint; Shift + right click to name it.") {v->update {it.copy(allowEdits=v)}})
+   add(GuiKit.button(if(advanced) "Hide advanced settings" else "Show advanced settings",190) {advanced=!advanced;refresh()})
+   if(advanced) {
+   add(GuiKit.description(w,"Viewer settings"))
    add(GuiKit.sliderRow(w,"Text Size",s.titleScale,NumberRange(.1,4.0,.05)) {v->update {it.copy(titleScale=v)}})
    val fonts=listOf("default","uniform","alt")
    add(GuiKit.choiceRow(w,"Text Font",fonts,fonts.indexOf(s.textFont).coerceAtLeast(0)) {i->update {it.copy(textFont=fonts[i])}})
@@ -97,7 +100,6 @@ object WaypointUi {
     add(HudNavigation.button(w))
    }
    add(GuiKit.description(w,"Editor settings — right click to add/remove; Shift + right click to name a waypoint."))
-   add(GuiKit.toggleRow(w,"Editor Mode",s.allowEdits) {v->update {it.copy(allowEdits=v)}})
    add(p.inputRow(w,s.editorKey.device,s.editorKey.key) {device,key->update {it.copy(editorKey=CopyBinding(device,key))}})
    add(GuiKit.colorRow(w,"Waypoint Color",s.color) {v->update {it.copy(color=v)}})
    add(GuiKit.description(w,"Color presets: left click applies; right click saves the current color."))
@@ -126,6 +128,7 @@ object WaypointUi {
    add(GuiKit.description(w,"Current area: ${FeatureRuntime.context.area.ifBlank {"not recognized"}}"))
    runCatching {DungeonWaypoints.roomRows()}.getOrDefault(emptyList()).forEachIndexed {i,way->add(GuiKit.row(w).apply {child(GuiKit.label("${i+1}: ${way.blockPos} ${way.title}").apply {horizontalSizing(io.wispforest.owo.ui.core.Sizing.fixed(w-100))});child(GuiKit.button("Delete",60) {act {DungeonWaypoints.remove(i)};refresh()})})}
    addAll(HudGlowUi.controls(ModuleIds.WAYPOINTS,model,p,w))
+   }
   }}
   host.showPanel(panel)
  }

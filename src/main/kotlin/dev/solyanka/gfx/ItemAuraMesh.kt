@@ -105,9 +105,17 @@ class ItemAuraMesh(private val cfg:ItemAuraSettings) {
             val y1 = cy + (uy * c1 + vy * s1) * r
             val z1 = cz + (uz * c1 + vz * s1) * r
 
-            buf.vertex(cx, cy, cz, cr, cg, cb, ca)
-            buf.vertex(x0, y0, z0, cr, cg, cb, 0f)
-            buf.vertex(x1, y1, z1, cr, cg, cb, 0f)
+            val mx0=(cx+x0)*.5f;val my0=(cy+y0)*.5f;val mz0=(cz+z0)*.5f
+            val mx1=(cx+x1)*.5f;val my1=(cy+y1)*.5f;val mz1=(cz+z1)*.5f
+            buf.vertex(cx,cy,cz,cr,cg,cb,ca)
+            buf.vertex(mx0,my0,mz0,cr,cg,cb,ca*.7f)
+            buf.vertex(mx1,my1,mz1,cr,cg,cb,ca*.7f)
+            buf.vertex(mx0,my0,mz0,cr,cg,cb,ca*.7f)
+            buf.vertex(x0,y0,z0,cr,cg,cb,0f)
+            buf.vertex(x1,y1,z1,cr,cg,cb,0f)
+            buf.vertex(mx0,my0,mz0,cr,cg,cb,ca*.7f)
+            buf.vertex(x1,y1,z1,cr,cg,cb,0f)
+            buf.vertex(mx1,my1,mz1,cr,cg,cb,ca*.7f)
         }
     }
 
@@ -188,12 +196,13 @@ class ItemAuraMesh(private val cfg:ItemAuraSettings) {
  fun build(time:Double):FloatArray {
   require(time.isFinite());val t=time*cfg.speed;val buf=TriBuffer()
   for(i in 0 until cfg.count) {
+   val shimmer=.75+.25*sin(t*1.3+hash(i,29)*2*PI)
    var previous:Triple<Double,Double,Double>?=null
    for(k in 0..cfg.trail) {
     val fade=if(cfg.trail==0)1.0 else (1.0-k.toDouble()/(cfg.trail+1)).pow(2)
     val (x,y,z)=offsetAt(i,t-k*.05)
-    val c=colorFor(i,fade,t)
-    sprite(buf,x,y,z,cfg.size*(.45+.55*fade),c,i,k>0)
+    val c=colorFor(i,fade*shimmer,t)
+    sprite(buf,x,y,z,cfg.size*(.8+.4*hash(i,31))*(.45+.55*fade),c,i,k>0)
     if(cfg.ribbon && previous!=null) {
      // Two crossed gradient ribbons, avoiding a second deferred world-line pass.
      val (px,py,pz)=previous;val w=(cfg.size*.12).toFloat()
