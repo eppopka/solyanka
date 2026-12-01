@@ -6,9 +6,9 @@ import java.nio.file.Path
 import kotlin.io.path.readText
 class StrayInventoryPortTest {
  private fun source()=Path.of("src/client/kotlin/dev/solyanka/client/feature/StrayInventoryHud.kt").readText()
- @Test fun `inventory port keeps Stray palette and two quad wells`() {
-  val s=source();for(color in listOf("0xff2fb5ff","0xff1c2430","0xff1a222c","0xff171b24","0xff8a9aab")) assertTrue(color in s)
-  assertTrue("sx+17,sy+17" in s);assertFalse("GuiKit.border" in s)
+ @Test fun `inventory uses rounded wells and a moving selection`() {
+  val s=source();assertTrue("ChromeDraw.panel(g,sx,sy,18,18,TRACK,LINE,3)" in s)
+  assertTrue("ChromeDraw.outline(g,0,0,18,18,s.hud.color,3)" in s)
  }
  @Test fun `filled label is cached by player identity and tick`() {
   val s=source();assertTrue("countPlayer.get()===player && countTick==player.tickCount" in s)

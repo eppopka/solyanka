@@ -9,6 +9,12 @@ import java.nio.file.Path
 import kotlin.io.path.readText
 
 class ExtraHudFeaturesTest {
+    @Test fun `hotbar selection eases without overshooting and resets after a long pause`() {
+        val next=InventoryHudLayout.selection(0.0,8,.05)
+        assertTrue(next>0 && next<8)
+        assertEquals(8.0,InventoryHudLayout.selection(next,8,2.0))
+        assertEquals(3.0,InventoryHudLayout.selection(Double.NaN,3,.01))
+    }
     @Test fun `XP bar hiding requires its own option module and SkyBlock`() {
         for(enabled in listOf(false,true)) for(skyblock in listOf(false,true)) for(hide in listOf(false,true)) {
             val f=PlayerDisplaySettings(hideXp=true,hideXpBar=hide)

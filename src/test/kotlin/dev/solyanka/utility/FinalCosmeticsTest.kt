@@ -66,7 +66,7 @@ class FinalCosmeticsTest {
  }
  @Test fun `inventory is title free and armor row starts at padding`() {
   val m=InventoryHudLayout.metrics(InventoryHudSettings());assertEquals(m.pad,m.armorY)
-  val s=Path.of("src/client/kotlin/dev/solyanka/client/feature/StrayInventoryHud.kt").readText();assertFalse("\"INVENTORY\"" in s);assertTrue("s.hud.color else LINE" in s)
+  val s=Path.of("src/client/kotlin/dev/solyanka/client/feature/StrayInventoryHud.kt").readText();assertFalse("\"INVENTORY\"" in s);assertTrue("InventoryHudLayout.selection" in s)
  }
  @Test fun `inventory count uses footer only without armor and never overlaps main grid`() {
   val a=InventoryHudLayout.metrics(InventoryHudSettings(armor=false,count=true));val b=InventoryHudLayout.metrics(InventoryHudSettings(armor=false,count=false))

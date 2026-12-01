@@ -7,6 +7,11 @@ data class ItemNameHudSettings(val hud:HudSpec=HudSpec(x=220,y=160),val backgrou
 data class SkillHudSettings(val hud:HudSpec=HudSpec(x=220,y=180),val icon:Boolean=true,val showGain:Boolean=true,val showLevel:Boolean=true,val background:Boolean=true,val backgroundColor:Int=0xaa101010.toInt(),val timeoutSeconds:Int=0)
 data class InventoryHudMetrics(val width:Int,val height:Int,val pad:Int,val armorY:Int,val mainY:Int,val hotbarY:Int)
 object InventoryHudLayout {
+    fun selection(previous:Double,target:Int,elapsed:Double):Double {
+        require(target in 0..8)
+        if(!previous.isFinite() || !elapsed.isFinite() || elapsed<0 || elapsed>1.0)return target.toDouble()
+        return previous+(target-previous)*(1.0-kotlin.math.exp(-14.0*elapsed))
+    }
     fun metrics(s:InventoryHudSettings):InventoryHudMetrics {
         val pad=if(s.minimal) 2 else 7
         var y=pad

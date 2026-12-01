@@ -12,16 +12,16 @@ import net.minecraft.world.item.*
 
 /** Display only. Stray's 18px wells / 2px gaps / armor row / separate selected hotbar. */
 object StrayInventoryHud {
- private const val ACCENT=0xff2fb5ff.toInt()
  private const val LINE=0xff1c2430.toInt()
  private const val TRACK=0xff1a222c.toInt()
- private const val HOVER=0xff171b24.toInt()
  private const val MUTED=0xff8a9aab.toInt()
  private const val OFF=0xff3d4a58.toInt()
  private val armor=arrayOf(EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET)
  private val marks=arrayOf("H","C","L","B")
  private val sampleArmor=arrayOf(Items.DIAMOND_HELMET,Items.DIAMOND_CHESTPLATE,Items.DIAMOND_LEGGINGS,Items.DIAMOND_BOOTS)
  private val sampleMain=arrayOf(Items.DIAMOND,Items.EMERALD,Items.ENDER_PEARL)
+ private var selectionPlayer=java.lang.ref.WeakReference<Any>(null)
+ private var selectionPosition=Double.NaN;private var selectionTime=0L
  private var countPlayer=java.lang.ref.WeakReference<Any>(null);private var countTick=Int.MIN_VALUE;private var countLabel="0/41"
  private fun filled():String {
   val player=Minecraft.getInstance().player ?: return "0/41"
@@ -49,11 +49,10 @@ object StrayInventoryHud {
     val cy=if(s.armor) m.armorY+5 else m.height-m.pad-9
     small(text,m.width-m.pad-c.font.width(text)*.85f,cy.toFloat(),MUTED)
    }
-   fun slot(stack:ItemStack,sx:Int,sy:Int,seed:Int,empty:String?=null,selected:Boolean=false) {
-    if(!s.minimal) {
-     // GuiDraw.well: outline underlay + inset fill, just two quads per slot.
-     g.fill(sx,sy,sx+18,sy+18,if(selected) s.hud.color else LINE)
-     g.fill(sx+1,sy+1,sx+17,sy+17,if(selected) HOVER else TRACK)
+   fun slot(stack:ItemStack,sx:Int,sy:Int,seed:Int,empty:String?=null,well:Boolean=true) {
+    if(!s.minimal && well) {
+     // Keep the wells consistent with the shared HUD chrome.
+     ChromeDraw.panel(g,sx,sy,18,18,TRACK,LINE,3)
     }
     if(stack.isEmpty) {
      if(empty!=null) small(empty,sx+(18-c.font.width(empty)*.85f)*.5f,(sy+4).toFloat(),OFF)
@@ -73,7 +72,16 @@ object StrayInventoryHud {
    }
    if(s.hotbar) {
     g.fill(m.pad,m.hotbarY-3,m.width-m.pad,m.hotbarY-2,LINE)
-    for(i in 0 until 9) slot(if(sample && i==0) ItemStack(Items.DIAMOND_SWORD) else if(sample) ItemStack.EMPTY else player!!.inventory.getItem(i),m.pad+i*20,m.hotbarY,i,selected=if(sample) i==0 else player!!.inventory.selectedSlot==i)
+    if(!s.minimal) for(i in 0 until 9) ChromeDraw.panel(g,m.pad+i*20,m.hotbarY,18,18,TRACK,LINE,3)
+    val selected=if(sample) 0 else player!!.inventory.selectedSlot.coerceIn(0,8)
+    val position=if(sample) 0.0 else {
+     val now=System.nanoTime()
+     if(selectionPlayer.get()!==player) {selectionPlayer=java.lang.ref.WeakReference(player);selectionPosition=selected.toDouble();selectionTime=now}
+     selectionPosition=InventoryHudLayout.selection(selectionPosition,selected,(now-selectionTime)/1e9);selectionTime=now;selectionPosition
+    }
+    g.pose().pushMatrix()
+    try {g.pose().translate((m.pad+position*20).toFloat(),m.hotbarY.toFloat());ChromeDraw.outline(g,0,0,18,18,s.hud.color,3)} finally {g.pose().popMatrix()}
+    for(i in 0 until 9) slot(if(sample && i==0) ItemStack(Items.DIAMOND_SWORD) else if(sample) ItemStack.EMPTY else player!!.inventory.getItem(i),m.pad+i*20,m.hotbarY,i,well=false)
    }
   }
  }
