@@ -9,8 +9,10 @@ data class KnifeChoice(val knife:String,val finish:String,val seed:Int,val wear:
  fun validate() {require(knife.matches(Regex("[a-zA-Z0-9_]{1,128}")));require(finish.matches(Regex("[a-zA-Z0-9_]{0,128}")));require(seed in 0..1000 && wear.isFinite() && wear in 0.0..1.0)}
 }
 object KnifeBindings {
+ private val compactUuid=Regex("[a-fA-F0-9]{32}")
+ private val dashedUuid=Regex("[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}")
  @JvmStatic fun canonical(value:String?):String? {
-  if(value==null || !(value.matches(Regex("[a-fA-F0-9]{32}")) || value.matches(Regex("[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}"))))return null
+  if(value==null || !(compactUuid.matches(value) || dashedUuid.matches(value)))return null
   return value.replace("-","").lowercase(java.util.Locale.ROOT)
  }
  @JvmStatic fun binding(s:Cs2KnifeSettings,uuid:String?)=canonical(uuid)?.let {id->s.bindings.firstOrNull {it.enabled && canonical(it.uuid)==id}}

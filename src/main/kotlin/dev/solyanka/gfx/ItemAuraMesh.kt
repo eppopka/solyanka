@@ -15,7 +15,10 @@ class ItemAuraMesh(private val cfg:ItemAuraSettings) {
   }
   fun finish()=data.copyOf(used)
  }
- companion object {const val MAX_FLOATS=300000*7}
+ companion object {
+  const val MAX_FLOATS=300000*7
+  private val circles=Array(25) {segments->if(segments<4) emptyArray() else Array(segments+1) {i->val angle=(2.0*PI/segments).toFloat()*i;cos(angle.toDouble()).toFloat() to sin(angle.toDouble()).toFloat()}}
+ }
     private fun hash(i: Int, salt: Int): Double {
         val x = sin(i * 127.1 + salt * 311.7) * 43758.5453
         return x - floor(x)
@@ -89,14 +92,10 @@ class ItemAuraMesh(private val cfg:ItemAuraSettings) {
         val ca = c.alpha / 255f
         if (ca <= 0f || r <= 0f) return
 
-        val step = (2.0 * PI / segments).toFloat()
+        val circle=circles[segments]
         for (s in 0 until segments) {
-            val a0 = step * s
-            val a1 = step * (s + 1)
-            val c0 = cos(a0.toDouble()).toFloat()
-            val s0 = sin(a0.toDouble()).toFloat()
-            val c1 = cos(a1.toDouble()).toFloat()
-            val s1 = sin(a1.toDouble()).toFloat()
+            val (c0,s0)=circle[s]
+            val (c1,s1)=circle[s+1]
 
             val x0 = cx + (ux * c0 + vx * s0) * r
             val y0 = cy + (uy * c0 + vy * s0) * r

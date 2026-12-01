@@ -189,9 +189,10 @@ public final class Cs2Knives {
  public static Cs2Library library() {return library;}
  public static Knife current() {return current;}
  public static List<Cs2Library.Knife> knives(){return library==null?List.of():List.copyOf(library.knives().values());}
- public static boolean applies(ItemStack stack){return enabled() && !failedUpload && current!=null && current.key.equals(choice(stack).key()) && matches(stack);}
- public static boolean matches(ItemStack stack){if(KnifeBindings.binding(settings(),Cs2ItemIdentity.uuid(stack))!=null)return true;String rule=settings().getApplyTo();if(rule.equals("empty"))return stack==null||stack.isEmpty();if(stack==null||stack.isEmpty())return false;return rule.equals("held")||stack.is(ItemTags.SWORDS)||stack.is(ItemTags.AXES);}
- public static KnifeChoice choice(ItemStack stack){return KnifeBindings.choice(settings(),Cs2ItemIdentity.uuid(stack));}
+ public static boolean applies(ItemStack stack){if(!enabled() || failedUpload || current==null)return false;var s=settings();var binding=s.getBindings().isEmpty()?null:KnifeBindings.binding(s,Cs2ItemIdentity.uuid(stack));var selected=binding==null?new KnifeChoice(s.getKnife(),s.getFinish(),s.getSeed(),s.getWear()):binding.choice();return current.key.equals(selected.key()) && (binding!=null || matchesRule(stack,s.getApplyTo()));}
+ private static boolean matchesRule(ItemStack stack,String rule){if(rule.equals("empty"))return stack==null||stack.isEmpty();if(stack==null||stack.isEmpty())return false;return rule.equals("held")||stack.is(ItemTags.SWORDS)||stack.is(ItemTags.AXES);}
+ public static boolean matches(ItemStack stack){var s=settings();return (!s.getBindings().isEmpty() && KnifeBindings.binding(s,Cs2ItemIdentity.uuid(stack))!=null) || matchesRule(stack,s.getApplyTo());}
+ public static KnifeChoice choice(ItemStack stack){var s=settings();return KnifeBindings.choice(s,s.getBindings().isEmpty()?null:Cs2ItemIdentity.uuid(stack));}
  public static void tick(Minecraft mc) {
   if(!enabled())return;
   var s=settings();boolean inspect=false;
