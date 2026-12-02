@@ -36,7 +36,7 @@ object DungeonWaypoints {
  fun rename(old:String,next:String) {store.rename(old,next);reload()}
  fun delete(name:String) {store.delete(name);reload()}
  private fun worldArea()=FeatureRuntime.context.let {if(it.dungeon) null else WaypointLogic.areaKey(it)}
- fun import(name:String,text:String) {val pack=WaypointExchange.import(text,worldArea());store.write(name,pack,true);reload()}
+ fun import(name:String,text:String) {val pack=WaypointExchange.import(text,worldArea());require(pack.values.any {it.isNotEmpty()}) {"No waypoints in clipboard. Odin exports only its editing pack; choose the correct editing pack in /dwp first."};store.write(name,pack,true);reload()}
  fun export(name:String,format:String,island:String)=WaypointExchange.export(store.load(name),worldArea(),format,island)
  fun resetRoute() {routeCursors.clear();routeText=null}
  fun resetClicked() {resetRoute();clicked.clear();DungeonPuzzles.invalidate()}

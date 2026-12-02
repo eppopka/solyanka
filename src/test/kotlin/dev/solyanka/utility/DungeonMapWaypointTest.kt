@@ -6,6 +6,12 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.*
 import com.google.gson.JsonParser
 class DungeonMapWaypointTest {
+ @Test fun `odin waypoint format imports without optional type`() {
+  val json="""{"Temple":[{"blockPos":{"x":5,"y":63,"z":23},"color":"#FF5555FF","filled":false,"depth":false,"aabb":{"minX":0,"minY":0,"minZ":0,"maxX":1,"maxY":1,"maxZ":1},"title":"bat"}]}"""
+  val pack=WaypointCodec.decode(json)
+  assertEquals(GridPos(5,63,23),pack.getValue("Temple").single().blockPos)
+  assertEquals(pack,WaypointExchange.import(WaypointCodec.encode(pack,true),null))
+ }
  @TempDir lateinit var directory:Path
  @Test fun `world waypoint keys require SkyBlock and a known area`() {
   assertNull(WaypointLogic.areaKey(SkyblockContext()));assertNull(WaypointLogic.areaKey(SkyblockContext(skyblock=true)))
