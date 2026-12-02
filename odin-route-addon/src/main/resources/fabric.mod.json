@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "solyanka_odin_routes",
+  "version": "1.0.0",
+  "name": "Solyanka Routes for Odin",
+  "description": "Connects numbered Odin dungeon waypoints in order.",
+  "license": "GPL-3.0-only",
+  "environment": "client",
+  "entrypoints": { "client": [{ "adapter": "kotlin", "value": "dev.solyanka.routes.OdinRoutes" }] },
+  "depends": { "fabricloader": ">=0.20.1", "minecraft": "=26.3", "java": ">=25", "fabric-api": "*", "fabric-language-kotlin": "*", "odin": ">=0.4.1" }
+}
